@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>F1 Race Strategist | Pit Wall Exhibition Simulator</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- TOP BROADCAST HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">PIT WALL</span>
+      <h1>F1 RACE STRATEGIST</h1>
+    </div>
+    <div class="topbar-controls">
+      <div id="race-status-pill" class="status-pill status-standby">PRE-RACE SETUP</div>
+      <button id="audio-toggle-btn" class="btn btn-outline" aria-pressed="false" title="Toggle Web Audio Synthesizer">
+        <span id="audio-icon">🔇</span> <span id="audio-label">AUDIO OFF</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-container">
+    <!-- =========================================================
+         VIEW 1: PRE-RACE SETUP SCREEN
+         ========================================================= -->
+    <section id="setup-screen" class="screen active">
+      <div class="setup-grid">
+        <div class="panel setup-hero">
+          <div class="panel-header">
+            <span class="accent-bar"></span>
+            <h2>RACE CONTROL BRIEFING</h2>
+          </div>
+          <p class="hero-lead">
+            Step onto the pit wall as Chief Race Strategist. Manage tyre degradation, react to dynamic weather radar, and outsmart an AI rival over <strong>20 laps</strong>.
+          </p>
+          <ul class="briefing-list">
+            <li><strong>Grid Format:</strong> You start in <strong>P2</strong>; AI Rival starts in <strong>P1</strong>.</li>
+            <li><strong>Pit Lane Delta:</strong> Each pit stop costs ~18.5 seconds of track time (reduced under Safety Car).</li>
+            <li><strong>Tyre Compounds:</strong> Soft (fast, high wear), Medium (balanced), Hard (durable), Intermediate (damp/light rain), Wet (heavy rain).</li>
+            <li><strong>Objective:</strong> Cross the chequered flag in P1 through optimal pit windows and compound calls.</li>
+          </ul>
+        </div>
+
+        <div class="panel setup-form-panel">
+          <div class="panel-header">
+            <span class="accent-bar"></span>
+            <h2>SESSION CONFIGURATION</h2>
+          </div>
+
+          <form id="race-setup-form">
+            <div class="form-group">
+              <label for="team-select">CONSTRUCTOR TEAM</label>
+              <select id="team-select" required>
+                <option value="Scuderia Rosso">Scuderia Rosso (Crimson Motorsport)</option>
+                <option value="Silver Arrow GP">Silver Arrow GP (Precision Engineering)</option>
+                <option value="Papaya Motorsport">Papaya Motorsport (Aero Specialists)</option>
+                <option value="Emerald Racing">Emerald Racing (British Racing Division)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>STARTING TYRE COMPOUND</label>
+              <div class="radio-cards" id="starting-tyre-group">
+                <label class="radio-card">
+                  <input type="radio" name="startingTyre" value="SOFT">
+                  <span class="card-content">
+                    <span class="tyre-dot tyre-soft">S</span>
+                    <strong>SOFT</strong>
+                    <small>Max Pace • High Wear</small>
+                  </span>
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="startingTyre" value="MEDIUM" checked>
+                  <span class="card-content">
+                    <span class="tyre-dot tyre-medium">M</span>
+                    <strong>MEDIUM</strong>
+                    <small>Balanced • Versatile</small>
+                  </span>
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="startingTyre" value="HARD">
+                  <span class="card-content">
+                    <span class="tyre-dot tyre-hard">H</span>
+                    <strong>HARD</strong>
+                    <small>Long Stint • Slow Warmup</small>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="difficulty-select">AI RIVAL DIFFICULTY</label>
+                <select id="difficulty-select" required>
+                  <option value="Rookie">Rookie (Conservative / Delayed Calls)</option>
+                  <option value="Race-ready" selected>Race-ready (Competitive Strategy)</option>
+                  <option value="Expert">Expert (Aggressive Undercuts & Weather)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="weather-select">FORECAST / WEATHER MODE</label>
+                <select id="weather-select" required>
+                  <option value="Dry">Dry (Clear Track Conditions)</option>
+                  <option value="Changeable" selected>Changeable (Dynamic Rain Radar)</option>
+                  <option value="Wet">Wet (Persistent Rain)</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" id="start-race-btn" class="btn btn-primary btn-block">
+              LIGHTS OUT & START RACE
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 2: LIVE PIT WALL RACE DASHBOARD
+         ========================================================= -->
+    <section id="race-screen" class="screen">
+      <!-- TOP TELEMETRY RIBBON -->
+      <div class="telemetry-ribbon">
+        <div class="metric-box">
+          <span class="metric-label">LAP</span>
+          <span class="metric-value"><span id="hud-lap">1</span><small>/20</small></span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">POSITION</span>
+          <span class="metric-value" id="hud-position">P2</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">GAP TO RIVAL</span>
+          <span class="metric-value" id="hud-gap">+1.500s</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">TRACK WEATHER</span>
+          <span class="metric-value" id="hud-weather">☀️ DRY</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">TRACK STATUS</span>
+          <span class="metric-value status-green" id="hud-flag">GREEN FLAG</span>
+        </div>
+      </div>
+
+      <!-- MAIN 3-COLUMN WORKSPACE -->
+      <div class="dashboard-grid">
+        <!-- LEFT COLUMN: LIVE CIRCUIT & TIMING TOWER -->
+        <div class="col-left">
+          <div class="panel circuit-panel">
+            <div class="panel-header">
+              <span class="accent-bar"></span>
+              <h3>CIRCUIT TELEMETRY TRACKER</h3>
+              <span class="panel-tag" id="track-condition-tag">DRY GRIP: 100%</span>
+            </div>
+            <div class="circuit-wrapper">
+              <svg id="circuit-svg" viewBox="0 0 420 240" aria-label="Race Circuit Map">
+                <!-- Outer kerbs / runoff -->
+                <path d="M 75,195 L 270,195 C 335,195 365,165 365,125 C 365,92 330,82 295,88 L 245,98 C 215,104 205,82 222,62 C 238,44 218,32 180,32 L 95,32 C 52,32 38,62 48,95 L 62,135 C 68,155 42,165 45,182 C 47,191 58,195 75,195 Z"
+                      fill="none" stroke="#2A2A32" stroke-width="18" stroke-linejoin="round"/>
+                <!-- Track asphalt -->
+                <path id="track-path" d="M 75,195 L 270,195 C 335,195 365,165 365,125 C 365,92 330,82 295,88 L 245,98 C 215,104 205,82 222,62 C 238,44 218,32 180,32 L 95,32 C 52,32 38,62 48,95 L 62,135 C 68,155 42,165 45,182 C 47,191 58,195 75,195 Z"
+                      fill="none" stroke="#454550" stroke-width="10" stroke-linejoin="round"/>
+                <!-- Racing centerline -->
+                <path d="M 75,195 L 270,195 C 335,195 365,165 365,125 C 365,92 330,82 295,88 L 245,98 C 215,104 205,82 222,62 C 238,44 218,32 180,32 L 95,32 C 52,32 38,62 48,95 L 62,135 C 68,155 42,165 45,182 C 47,191 58,195 75,195 Z"
+                      fill="none" stroke="#19191D" stroke-width="1.5" stroke-dasharray="4 4"/>
+                <!-- Pit Lane Loop -->
+                <path d="M 95,195 L 115,215 L 235,215 L 255,195" fill="none" stroke="#E10600" stroke-width="3" stroke-dasharray="3 2" opacity="0.8"/>
+                <text x="175" y="230" fill="#8E8E98" font-size="9" text-anchor="middle" font-family="monospace">PIT LANE (-18.5s)</text>
+                <!-- Start/Finish Line -->
+                <line x1="175" y1="183" x2="175" y2="207" stroke="#F5F5F5" stroke-width="3"/>
+                <text x="175" y="176" fill="#F5F5F5" font-size="9" text-anchor="middle" font-weight="bold">S/F</text>
+
+                <!-- AI Car Marker (White) -->
+                <g id="ai-marker" transform="translate(185, 195)">
+                  <circle r="8" fill="#F5F5F5" stroke="#101012" stroke-width="2"/>
+                  <text y="3" fill="#101012" font-size="8" font-weight="bold" text-anchor="middle">AI</text>
+                </g>
+
+                <!-- Player Car Marker (Cherry Red) -->
+                <g id="player-marker" transform="translate(160, 195)">
+                  <circle r="8.5" fill="#E10600" stroke="#F5F5F5" stroke-width="2"/>
+                  <text y="3" fill="#F5F5F5" font-size="8" font-weight="bold" text-anchor="middle">YOU</text>
+                </g>
+              </svg>
+            </div>
+            <div class="circuit-legend">
+              <span><i class="legend-dot player-dot"></i> <strong id="legend-player-team">Player</strong></span>
+              <span><i class="legend-dot ai-dot"></i> AI Rival (<span id="legend-ai-diff">Race-ready</span>)</span>
+              <span id="radar-forecast" class="radar-badge">RADAR: CLEAR</span>
+            </div>
+          </div>
+
+          <!-- LIVE CAR TELEMETRY COMPARISON -->
+          <div class="panel comparison-panel">
+            <div class="panel-header">
+              <span class="accent-bar"></span>
+              <h3>CAR & TYRE TELEMETRY</h3>
+            </div>
+            <div class="car-cards">
+              <!-- Player Car Card -->
+              <div class="car-card player-card">
+                <div class="car-card-top">
+                  <span class="tag-player">YOU</span>
+                  <strong id="player-team-label">Scuderia Rosso</strong>
+                  <span class="pit-count">PITS: <strong id="player-pits">0</strong></span>
+                </div>
+                <div class="tyre-status-row">
+                  <span id="player-tyre-badge" class="tyre-dot tyre-medium">M</span>
+                  <div class="tyre-metrics">
+                    <div><strong id="player-tyre-name">MEDIUM</strong> • Age: <span id="player-tyre-age">0</span>L</div>
+                    <div class="health-bar-bg">
+                      <div id="player-health-bar" class="health-bar-fill" style="width: 100%;"></div>
+                    </div>
+                  </div>
+                  <span class="health-pct" id="player-tyre-health">100%</span>
+                </div>
+                <div class="lap-time-row">
+                  <span>LAST LAP:</span>
+                  <strong id="player-last-lap">--:--.---</strong>
+                </div>
+              </div>
+
+              <!-- AI Rival Car Card -->
+              <div class="car-card ai-card">
+                <div class="car-card-top">
+                  <span class="tag-ai">RIVAL</span>
+                  <strong>Apex AI Racing</strong>
+                  <span class="pit-count">PITS: <strong id="ai-pits">0</strong></span>
+                </div>
+                <div class="tyre-status-row">
+                  <span id="ai-tyre-badge" class="tyre-dot tyre-medium">M</span>
+                  <div class="tyre-metrics">
+                    <div><strong id="ai-tyre-name">MEDIUM</strong> • Age: <span id="ai-tyre-age">0</span>L</div>
+                    <div class="health-bar-bg">
+                      <div id="ai-health-bar" class="health-bar-fill" style="width: 100%;"></div>
+                    </div>
+                  </div>
+                  <span class="health-pct" id="ai-tyre-health">100%</span>
+                </div>
+                <div class="lap-time-row">
+                  <span>LAST LAP:</span>
+                  <strong id="ai-last-lap">--:--.---</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CENTER COLUMN: PIT WALL STRATEGY CONSOLE -->
+        <div class="col-center">
+          <div class="panel strategy-panel">
+            <div class="panel-header">
+              <span class="accent-bar"></span>
+              <h3>STRATEGY CONSOLE</h3>
+              <span class="panel-tag">LAP <span id="console-lap-num">1</span> DECISION</span>
+            </div>
+
+            <!-- Pit Stop Toggle -->
+            <div class="pit-toggle-box" id="pit-toggle-container">
+              <label class="switch-row" for="pit-this-lap">
+                <div>
+                  <strong>BOX THIS LAP (PIT STOP)</strong>
+                  <p id="pit-cost-hint">Est. Pit Loss: 18.5s • Fits selected compound & resets wear</p>
+                </div>
+                <input type="checkbox" id="pit-this-lap" class="pit-checkbox">
+              </label>
+            </div>
+
+            <!-- Compound Selector -->
+            <div class="compound-section">
+              <label class="section-label">SELECT NEXT TYRE COMPOUND</label>
+              <div class="tyre-selector-grid" id="strategy-tyre-grid">
+                <button type="button" class="tyre-btn" data-compound="SOFT">
+                  <span class="tyre-dot tyre-soft">S</span>
+                  <span class="tyre-title">SOFT</span>
+                  <span class="tyre-desc">Dry • Fastest • ~8L peak</span>
+                </button>
+                <button type="button" class="tyre-btn selected" data-compound="MEDIUM">
+                  <span class="tyre-dot tyre-medium">M</span>
+                  <span class="tyre-title">MEDIUM</span>
+                  <span class="tyre-desc">Dry • Balanced • ~14L peak</span>
+                </button>
+                <button type="button" class="tyre-btn" data-compound="HARD">
+                  <span class="tyre-dot tyre-hard">H</span>
+                  <span class="tyre-title">HARD</span>
+                  <span class="tyre-desc">Dry • Durable • 20L+ stint</span>
+                </button>
+                <button type="button" class="tyre-btn" data-compound="INTERMEDIATE">
+                  <span class="tyre-dot tyre-inter">I</span>
+                  <span class="tyre-title">INTER</span>
+                  <span class="tyre-desc">Damp / Light Rain</span>
+                </button>
+                <button type="button" class="tyre-btn" data-compound="WET">
+                  <span class="tyre-dot tyre-wet">W</span>
+                  <span class="tyre-title">WET</span>
+                  <span class="tyre-desc">Heavy Standing Water</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Live Consequence Preview -->
+            <div class="strategy-preview" id="strategy-preview-box">
+              <span class="preview-title">STRATEGY CALL PREVIEW:</span>
+              <p id="strategy-preview-text">Stay out on current MEDIUM tyres. No pit-lane time loss.</p>
+            </div>
+
+            <!-- Execute Lap CTA -->
+            <button type="button" id="confirm-lap-btn" class="btn btn-primary btn-execute">
+              CONFIRM & RUN NEXT LAP
+            </button>
+          </div>
+
+          <!-- TEAM RADIO PANEL -->
+          <div class="panel radio-panel">
+            <div class="panel-header">
+              <span class="accent-bar"></span>
+              <h3>TEAM RADIO</h3>
+              <span class="radio-wave" id="radio-indicator">● LIVE CHANNEL</span>
+            </div>
+            <div class="radio-message-box">
+              <div class="radio-sender" id="radio-sender">RACE ENGINEER // PIT WALL</div>
+              <blockquote id="radio-text">
+                "Lights out! Keep it clean into Turn 1 and manage tyre temperatures."
+              </blockquote>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: RACE CONTROL LOG -->
+        <div class="col-right">
+          <div class="panel log-panel">
+            <div class="panel-header">
+              <span class="accent-bar"></span>
+              <h3>RACE CONTROL LOG</h3>
+              <button type="button" id="abort-race-btn" class="btn-text-danger" title="Return to Pre-Race Setup">ABORT</button>
+            </div>
+            <div id="race-log-feed" class="race-log-feed" aria-live="polite">
+              <!-- Populated dynamically by app.js -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 3: FINAL RESULTS & STRATEGY DEBRIEF
+         ========================================================= -->
+    <section id="results-screen" class="screen">
+      <div class="results-container">
+        <div class="panel results-banner">
+          <div class="chequered-strip"></div>
+          <span class="results-kicker">OFFICIAL FIA-STYLE CLASSIFICATION • 20 LAPS</span>
+          <h2 id="results-headline">VICTORY! P1 FINISH</h2>
+          <p id="results-subheadline">Scuderia Rosso wins by 3.420 seconds</p>
+        </div>
+
+        <div class="results-grid">
+          <!-- CLASSIFICATION TABLE -->
+          <div class="panel">
+            <div class="panel-header">
+              <span class="accent-bar"></span>
+              <h3>FINAL RACE CLASSIFICATION</h3>
+            </div>
+            <table class="results-table">
+              <thead>
+                <tr>
+                  <th>POS</th>
+                  <th>TEAM / DRIVER</th>
+                  <th>PITS</th>
+                  <th>AVG LAP</th>
+                  <th>FINAL TYRE</th>
+                  <th>GAP</th>
+                </tr>
+              </thead>
+              <tbody id="classification-body">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- STRATEGY DEBRIEF -->
+          <div class="panel debrief-panel">
+            <div class="panel-header">
+              <span class="accent-bar"></span>
+              <h3>POST-RACE STRATEGY DEBRIEF</h3>
+            </div>
+            <div id="debrief-content" class="debrief-content">
+              <!-- Analytical breakdown generated at race end -->
+            </div>
+          </div>
+        </div>
+
+        <div class="results-actions">
+          <button type="button" id="race-again-btn" class="btn btn-primary">
+            RACE AGAIN (SAME SETTINGS)
+          </button>
+          <button type="button" id="new-race-btn" class="btn btn-outline">
+            NEW RACE (CHANGE SETUP)
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Load modular JavaScript files in dependency order -->
+  <script src="audio.js"></script>
+  <script src="simulator.js"></script>
+  <script src="strategist.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
